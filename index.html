@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#09090f">
+  <link rel="icon" href="data:,">
+  <title>CURSED//DISTRICT — Shibuya After Dark</title>
+  <style>
+    :root{--ink:#f7f3ef;--muted:#9a96a5;--red:#ff365d;--cyan:#5de7ef;--gold:#ffbf69;--panel:rgba(13,13,22,.84)}
+    *{box-sizing:border-box}
+    html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080910;color:var(--ink);font-family:'Barlow Condensed',sans-serif}
+    canvas{display:block;position:fixed;inset:0}
+    #vignette{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 45%,transparent 35%,rgba(4,4,10,.4) 100%);z-index:2}
+    #grain{position:fixed;inset:0;pointer-events:none;z-index:3;opacity:.075;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.5'/%3E%3C/svg%3E")}
+    .screen{position:fixed;inset:0;z-index:8;display:flex;align-items:center;justify-content:center}
+    #select-screen{background:linear-gradient(90deg,rgba(5,6,13,.92),rgba(7,7,14,.60) 56%,rgba(7,7,14,.25))}
+    .select-wrap{width:min(1280px,94vw);position:relative;padding:2vh 0}
+    .eyebrow{font:500 11px 'DM Mono',monospace;letter-spacing:.32em;color:var(--cyan);text-transform:uppercase}
+    .logo{font-size:clamp(54px,9vw,112px);font-weight:900;letter-spacing:-.055em;line-height:.78;margin:16px 0 14px;text-transform:uppercase;text-shadow:0 6px 40px rgba(0,0,0,.4)}
+    .logo span{color:var(--red)}
+    .subline{font:12px 'DM Mono',monospace;color:#aaa6b5;letter-spacing:.13em;text-transform:uppercase;margin-bottom:34px}
+    .choose{display:flex;align-items:center;gap:12px;margin-bottom:14px;color:#dedbe3;font-size:17px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+    .choose:before{content:'';height:1px;width:28px;background:var(--red)}
+    .select-content{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:18px;align-items:stretch}
+    .roster{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;max-height:328px;overflow:auto;padding:3px 4px 8px 0;scrollbar-color:#514754 transparent}
+    .fighter{height:154px;border:1px solid rgba(255,255,255,.13);background:linear-gradient(155deg,rgba(30,31,43,.83),rgba(13,14,23,.88));padding:11px;cursor:pointer;position:relative;overflow:hidden;transition:.2s;display:flex;flex-direction:column;justify-content:flex-end;text-align:left;color:var(--ink)}
+    .fighter:hover,.fighter.active{transform:translateY(-3px);border-color:var(--accent);box-shadow:0 12px 30px color-mix(in srgb,var(--accent),transparent 82%)}
+    .fighter:before{content:attr(data-kanji);position:absolute;top:-12px;left:6px;color:var(--accent);opacity:.2;font-size:88px;font-weight:900;line-height:1}
+    .fighter:after{content:'';position:absolute;inset:36% 0 0;background:linear-gradient(transparent,rgba(8,9,16,.96))}
+    .fighter .num{position:absolute;z-index:1;right:9px;top:9px;font:9px 'DM Mono',monospace;color:var(--accent)}
+    .fighter strong,.fighter small{position:relative;z-index:1}
+    .fighter strong{font-size:20px;line-height:.96;text-transform:uppercase}
+    .fighter small{font:9px 'DM Mono',monospace;color:#b8b4c0;letter-spacing:.08em;margin-top:6px;text-transform:uppercase}
+    .fighter.locked{filter:saturate(.22);opacity:.68}
+    .fighter.locked:before{content:'🔒';font-size:33px;opacity:.85;top:16px}
+    .preview{min-height:312px;border:1px solid rgba(255,255,255,.12);background:linear-gradient(145deg,rgba(25,27,39,.94),rgba(9,10,17,.94));padding:17px;position:relative;overflow:hidden}
+    .preview:before{content:attr(data-kanji);position:absolute;right:-10px;top:-43px;font-size:180px;line-height:1;color:var(--accent);opacity:.13;font-weight:900}
+    .preview .preview-tag{font:9px 'DM Mono',monospace;color:var(--accent);letter-spacing:.18em}
+    .preview-portrait{position:absolute;right:34px;top:70px;width:104px;height:165px;filter:drop-shadow(0 0 22px color-mix(in srgb,var(--accent),transparent 30%));animation:portraitFloat 3s ease-in-out infinite}
+    .preview-portrait:before{content:'';position:absolute;left:31px;top:0;width:44px;height:48px;border-radius:48% 48% 42% 42%;background:radial-gradient(circle at 38% 30%,#fff2e4 0,#e6c6b7 55%,#877b8a 100%);box-shadow:0 -8px 0 5px color-mix(in srgb,var(--accent),#12131c 40%)}
+    .preview-portrait:after{content:'';position:absolute;left:17px;top:48px;width:74px;height:82px;background:linear-gradient(115deg,color-mix(in srgb,var(--accent),#11131e 20%),#131722 80%);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%)}
+    .preview-portrait span{position:absolute;left:32px;top:122px;width:42px;height:43px;background:linear-gradient(90deg,#181923 0 42%,transparent 42% 58%,#181923 58%);clip-path:polygon(0 0,100% 0,88% 100%,58% 100%,50% 26%,42% 100%,12% 100%)}
+    @keyframes portraitFloat{50%{transform:translateY(-5px)}}
+    .preview h2{position:relative;max-width:130px;margin:52px 0 5px;text-transform:uppercase;font-size:23px;line-height:.95}
+    .preview p{position:relative;max-width:118px;font:9px 'DM Mono',monospace;color:#aaa6b5;letter-spacing:.1em;text-transform:uppercase}
+    .preview .preview-domain{position:absolute;bottom:15px;left:16px;right:16px;border-top:1px solid rgba(255,255,255,.13);padding-top:10px;font-size:14px;font-weight:700;text-transform:uppercase}
+    .preview .preview-domain small{display:block;font:8px 'DM Mono',monospace;color:#9e99a7;letter-spacing:.13em;margin-bottom:4px}
+    .pick-bottom{display:flex;align-items:center;gap:10px;margin-top:13px;flex-wrap:wrap}
+    .menu-btn{border:1px solid rgba(255,255,255,.2);background:rgba(15,16,25,.86);color:white;padding:11px 16px;font:700 13px 'Barlow Condensed',sans-serif;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:.15s}
+    .menu-btn:hover,.menu-btn.selected{border-color:var(--cyan);box-shadow:0 0 18px rgba(80,220,239,.12)}
+    .menu-btn.primary{border:0;background:var(--red);font-size:15px;padding:12px 23px}
+    .menu-btn:disabled{opacity:.42;cursor:not-allowed}
+    .room-controls{display:none;align-items:center;gap:7px}
+    .room-controls.visible{display:flex}
+    .room-controls input,.admin-input{width:128px;border:1px solid #494551;background:#0b0c14;color:white;padding:10px;font:11px 'DM Mono',monospace;letter-spacing:.1em;outline:none}
+    .room-controls input:focus,.admin-input:focus{border-color:var(--cyan)}
+    #admin-panel{display:none;align-items:center;gap:7px}
+    #admin-panel.visible{display:flex}
+    #admin-status{font:9px 'DM Mono',monospace;color:#f6bf66}
+    .start{border:0;background:var(--red);color:white;padding:13px 27px;font:800 16px 'Barlow Condensed',sans-serif;letter-spacing:.13em;text-transform:uppercase;cursor:pointer;clip-path:polygon(0 0,100% 0,100% 75%,91% 100%,0 100%);transition:.15s}
+    .start:hover{background:#ff617b;transform:translateY(-2px)}
+    .pick-note{font:10px 'DM Mono',monospace;color:#aaa6b5;letter-spacing:.08em}
+    #hud{z-index:5;position:fixed;inset:0;pointer-events:none;opacity:0;transition:opacity .5s}
+    #hud.visible{opacity:1}
+    .topline{position:absolute;top:24px;left:30px;right:30px;display:flex;justify-content:space-between;align-items:flex-start}
+    .brand{font:11px 'DM Mono',monospace;color:rgba(255,255,255,.63);letter-spacing:.2em}
+    .brand b{color:var(--red);font-weight:500}
+    .objective{font:10px 'DM Mono',monospace;color:#aaa6b5;letter-spacing:.13em;text-align:right}
+    .fighter-hud{position:absolute;left:30px;bottom:28px;width:min(410px,42vw)}
+    .name-line{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:7px}
+    #player-name{font-size:34px;font-weight:900;line-height:.85;text-transform:uppercase;letter-spacing:.02em}
+    #player-title{font:10px 'DM Mono',monospace;color:var(--cyan);letter-spacing:.14em;text-align:right}
+    .meter{height:10px;background:rgba(255,255,255,.11);margin:7px 0 4px;position:relative;overflow:hidden}
+    .fill{height:100%;width:100%;transition:width .15s;background:linear-gradient(90deg,#d5264f,#ff536d)}
+    .meter.energy .fill{background:linear-gradient(90deg,#197a9a,#63eafa)}
+    .meter.domain{height:5px;margin-top:8px;background:rgba(255,255,255,.1)}
+    .meter.domain .fill{background:linear-gradient(90deg,#7a48ff,#e592ff)}
+    .meter-label{display:flex;justify-content:space-between;font:9px 'DM Mono',monospace;color:#aaa6b5;letter-spacing:.12em}
+    .skills{position:absolute;right:30px;bottom:28px;display:flex;gap:8px;align-items:flex-end}
+    #admin-domain{position:fixed;z-index:6;left:30px;top:66px;display:none;pointer-events:auto}
+    #admin-domain.visible{display:block}
+    .skill{width:98px;height:68px;border:1px solid rgba(255,255,255,.17);background:rgba(9,10,17,.75);padding:8px 9px;position:relative}
+    .skill .key{font:10px 'DM Mono',monospace;color:var(--cyan)}
+    .skill .skillname{font-size:14px;font-weight:700;text-transform:uppercase;line-height:1.04;margin-top:7px}
+    .skill .cd{position:absolute;inset:0;background:rgba(5,6,12,.78);display:none;align-items:center;justify-content:center;font:12px 'DM Mono',monospace;color:white}
+    .skill.cooling .cd{display:flex}
+    .skill.ultimate{height:78px;border-color:rgba(190,122,255,.6);background:linear-gradient(145deg,rgba(67,35,111,.65),rgba(9,10,17,.85))}
+    .skill.ultimate .key{color:#d8a1ff}
+    .skill.ultimate.ready{box-shadow:0 0 22px rgba(185,101,255,.34);animation:pulse 1.4s infinite}
+    @keyframes pulse{50%{box-shadow:0 0 4px rgba(185,101,255,.1)}}
+    .controls{position:absolute;left:50%;bottom:34px;transform:translateX(-50%);font:9px 'DM Mono',monospace;color:rgba(233,231,239,.58);letter-spacing:.08em;white-space:nowrap}
+    .controls b{color:white;font-weight:500}
+    #crosshair{position:absolute;left:50%;top:48%;width:18px;height:18px;transform:translate(-50%,-50%);opacity:.62}
+    #crosshair:before,#crosshair:after{content:'';position:absolute;background:rgba(255,255,255,.8)}
+    #crosshair:before{width:1px;height:18px;left:8px}
+    #crosshair:after{height:1px;width:18px;top:8px}
+    #announce{position:fixed;z-index:7;left:50%;top:27%;transform:translate(-50%,-50%) scale(.88);font-size:clamp(34px,6vw,78px);font-weight:900;letter-spacing:.035em;text-transform:uppercase;text-align:center;opacity:0;transition:.25s;text-shadow:0 5px 35px rgba(0,0,0,.7);pointer-events:none;white-space:nowrap}
+    #announce.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+    #announce small{display:block;font:11px 'DM Mono',monospace;color:var(--cyan);letter-spacing:.28em;margin-top:8px}
+    #domain-flash{position:fixed;z-index:6;inset:0;background:radial-gradient(circle,#fff 0%,rgba(165,88,255,.85) 12%,rgba(13,7,24,.92) 72%);opacity:0;pointer-events:none;transition:opacity .32s}
+    #domain-flash.active{opacity:1}
+    #cinematic{position:fixed;inset:0;z-index:9;background:#08070d;display:none;align-items:center;justify-content:center;overflow:hidden}
+    #cinematic.show{display:flex;animation:cinemaIn .3s ease-out}
+    @keyframes cinemaIn{from{opacity:0}to{opacity:1}}
+    .cine-bars:before,.cine-bars:after{content:'';position:absolute;left:0;right:0;height:12vh;background:#030307;z-index:2}
+    .cine-bars:before{top:0}.cine-bars:after{bottom:0}
+    .cine-glow{position:absolute;inset:-30%;background:conic-gradient(from 25deg,transparent 0 14%,rgba(104,75,255,.18) 15%,transparent 31%,rgba(255,50,91,.18) 46%,transparent 70%);animation:spin 8s linear infinite}
+    @keyframes spin{to{transform:rotate(360deg)}}
+    .cine-copy{position:relative;z-index:1;text-align:center;text-transform:uppercase}
+    .cine-copy .kanji{font-size:clamp(100px,25vw,300px);line-height:.75;font-weight:900;color:var(--accent);text-shadow:0 0 70px color-mix(in srgb,var(--accent),transparent 40%)}
+    .cine-copy .kanji{animation:domainMark 1.15s cubic-bezier(.16,.84,.24,1) both}
+    .cine-copy h2{animation:domainName .7s .22s both}
+    .cine-copy p{animation:domainName .55s .42s both}
+    @keyframes domainMark{0%{opacity:0;transform:scale(1.7) rotate(-8deg);filter:blur(16px)}55%{opacity:1}100%{opacity:.94;transform:scale(1) rotate(0);filter:blur(0)}}
+    @keyframes domainName{from{opacity:0;transform:translateY(16px);letter-spacing:.3em}to{opacity:1;transform:translateY(0)}}
+    .domain-ring{position:absolute;left:50%;top:50%;border:1px solid color-mix(in srgb,var(--accent),transparent 18%);border-radius:50%;transform:translate(-50%,-50%) scale(.2);box-shadow:0 0 38px color-mix(in srgb,var(--accent),transparent 45%),inset 0 0 36px color-mix(in srgb,var(--accent),transparent 75%);animation:ringExpand 1.8s cubic-bezier(.1,.78,.28,1) both}
+    .ring-one{width:min(70vw,700px);height:min(70vw,700px)}
+    .ring-two{width:min(96vw,960px);height:min(96vw,960px);animation-delay:.16s;opacity:.5}
+    @keyframes ringExpand{to{transform:translate(-50%,-50%) scale(1);opacity:0}}
+    .cine-copy h2{font-size:clamp(25px,6vw,68px);letter-spacing:.12em;margin:28px 0 9px}
+    .cine-copy p{font:11px 'DM Mono',monospace;letter-spacing:.27em;color:#c5c0d0}
+    #domain-label{position:absolute;z-index:1;bottom:18%;font:11px 'DM Mono',monospace;color:#fff;letter-spacing:.26em;text-transform:uppercase}
+    #toast{position:fixed;z-index:10;bottom:14%;left:50%;transform:translateX(-50%);font:10px 'DM Mono',monospace;color:#fff;letter-spacing:.16em;background:rgba(9,10,18,.8);padding:9px 14px;opacity:0;transition:opacity .25s;pointer-events:none}
+    #toast.show{opacity:1}
+    #hint{position:fixed;z-index:5;left:50%;top:15px;transform:translateX(-50%);font:9px 'DM Mono',monospace;color:rgba(255,255,255,.55);letter-spacing:.1em;opacity:0;transition:.3s}
+    #hint.visible{opacity:1}
+    @media(max-width:760px){.select-wrap{padding:8px 0}.logo{font-size:55px;margin:9px 0}.subline{font-size:9px;margin-bottom:12px}.choose{margin-bottom:8px}.select-content{grid-template-columns:1fr 145px;gap:8px}.roster{grid-template-columns:repeat(3,minmax(0,1fr));max-height:245px}.fighter{height:112px;padding:8px}.fighter strong{font-size:15px}.fighter small{font-size:7px}.fighter:before{font-size:65px}.preview{min-height:245px;padding:10px}.preview h2{font-size:18px;margin-top:42px}.preview-portrait{right:8px;top:74px;transform:scale(.75);transform-origin:top right}.preview .preview-domain{left:10px;right:10px}.pick-bottom{margin-top:8px;gap:5px}.pick-note{display:none}.room-controls.visible{flex-wrap:wrap}.room-controls input{width:95px}.fighter-hud{left:15px;bottom:16px;width:44vw}.skills{right:12px;bottom:16px;gap:4px}.skill{width:62px;height:56px;padding:6px}.skill .skillname{font-size:11px}.skill.ultimate{height:64px;width:68px}.controls{bottom:94px;font-size:8px}.topline{left:15px;right:15px;top:13px}.brand,.objective{font-size:8px}#player-name{font-size:25px}}
+  </style>
+</head>
+<body>
+<div id="vignette"></div><div id="grain"></div>
+<div id="select-screen" class="screen">
+  <div class="select-wrap">
+    <div class="eyebrow">Tokyo, 23:47 — Curtain dropped</div>
+    <div class="logo">Cursed<span>//</span><br>District</div>
+    <div class="subline">Shibuya after dark&nbsp; / &nbsp;Training grounds are open</div>
+    <div class="choose">Choose your sorcerer <span id="roster-count" style="font:9px 'DM Mono',monospace;color:#807b89">04 AVAILABLE</span></div>
+    <div class="select-content"><div class="roster" id="roster"></div><aside class="preview" id="preview" style="--accent:#75eaff" data-kanji="無"><div class="preview-tag">CHARACTER PREVIEW · SELECTED</div><div class="preview-portrait"><span></span></div><h2 id="preview-name">Satoru Gojo</h2><p id="preview-title">SPECIAL GRADE · LIMITLESS</p><div class="preview-domain"><small>DOMAIN EXPANSION</small><span id="preview-domain">UNLIMITED VOID</span></div></aside></div>
+    <div class="pick-bottom">
+      <button id="start" class="menu-btn primary">Enter training&nbsp; ↗</button>
+      <button id="online-toggle" class="menu-btn">Online room</button>
+      <div id="room-controls" class="room-controls"><button id="host-room" class="menu-btn">Create room</button><input id="room-code" maxlength="6" placeholder="ROOM CODE" aria-label="Room code"><button id="join-room" class="menu-btn">Join</button></div>
+      <button id="admin-toggle" class="menu-btn">Admin</button>
+      <div id="admin-panel"><input class="admin-input" id="admin-code" type="password" inputmode="numeric" maxlength="10" placeholder="ACCESS CODE" aria-label="Admin access code"><button id="admin-unlock" class="menu-btn">Unlock</button><span id="admin-status"></span></div>
+    </div>
+    <span class="pick-note">WASD MOVE · SPACE JUMP / AIR-DASH · SHIFT SPRINT · LEFT CLICK COMBO · F BLOCK · G DOMAIN</span>
+  </div>
+</div>
+<div id="hud">
+  <div class="topline"><div class="brand">CURSED<b>//</b>DISTRICT <span style="color:#686575">— SHIBUYA</span></div><div class="objective"><span id="mode-label">TRAINING · DUMMY</span><br><span id="kills-label">DUMMY HITS</span> <span id="kills">0</span> · <span id="room-label">OFFLINE</span></div></div>
+  <div id="crosshair"></div>
+  <div class="fighter-hud">
+    <div class="name-line"><div id="player-name">Satoru Gojo</div><div id="player-title">SPECIAL GRADE<br>LIMITLESS</div></div>
+    <div class="meter"><div id="health-fill" class="fill"></div></div>
+    <div class="meter-label"><span>VITALITY</span><span id="health-text">100 / 100</span></div>
+    <div class="meter energy"><div id="energy-fill" class="fill"></div></div>
+    <div class="meter-label"><span>CURSED ENERGY</span><span id="energy-text">0 / 100</span></div>
+    <div class="meter domain"><div id="domain-fill" class="fill"></div></div>
+    <div class="meter-label"><span>DOMAIN METER</span><span id="domain-text">0%</span></div>
+  </div>
+  <div class="controls"><b>W A S D</b> MOVE &nbsp; <b>SPACE</b> JUMP / AIR DASH &nbsp; <b>SHIFT</b> SPRINT &nbsp; <b>F</b> BLOCK &nbsp; <b>CLICK</b> ATTACK</div>
+  <div class="skills" id="skills"></div>
+  <button id="admin-domain" class="menu-btn" type="button">ADMIN · INSTANT DOMAIN [H]</button>
+</div>
+<div id="announce"></div><div id="domain-flash"></div><div id="toast"></div><div id="hint">CLICK TO LOCK CAMERA · ESC TO RELEASE</div>
+<div id="cinematic" class="cine-bars"><div class="cine-glow"></div><div class="domain-ring ring-one"></div><div class="domain-ring ring-two"></div><div class="cine-copy" id="cine-copy"></div><div id="domain-label">A SURE-HIT IS GUARANTEED</div></div>
+<script src="./game.js"></script>
+
+</body>
+</html>
